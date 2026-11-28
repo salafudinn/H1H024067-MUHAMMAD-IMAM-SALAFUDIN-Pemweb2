@@ -1,8 +1,7 @@
 import axios from 'axios'
-import { adaptorBackend } from './adaptorBackend'
+import { getAdaptorBackend } from './adaptorBackend'
 
 const klien = axios.create({
-  baseURL: adaptorBackend.baseURL,
   headers: {
     Accept: 'application/json',
     'Content-Type': 'application/json',
@@ -11,6 +10,7 @@ const klien = axios.create({
 })
 
 klien.interceptors.request.use((konfigurasi) => {
+  konfigurasi.baseURL = getAdaptorBackend().baseURL
   const token = sessionStorage.getItem('token')
   if (token) {
     konfigurasi.headers.Authorization = `Bearer ${token}`

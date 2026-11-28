@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { simpanMahasiswa } from '../api/layananMahasiswa'
-import { normalisasiGalat } from '../api/adaptorBackend'
+import { getAdaptorBackend, normalisasiGalat } from '../api/adaptorBackend'
+import PemilihBackend from '../komponen/PemilihBackend'
 
 export default function TambahMahasiswa() {
   const [formulir, setFormulir] = useState({
@@ -16,12 +17,15 @@ export default function TambahMahasiswa() {
   const [pesanGalat, setPesanGalat] = useState('')
   const [sedangMemuat, setSedangMemuat] = useState(false)
   const navigasi = useNavigate()
+  const adaptor = getAdaptorBackend()
 
   function ubahNilai(e) {
     const { name, value } = e.target
     setFormulir((prev) => ({
       ...prev,
-      [name]: name === 'program_studi_id' || name === 'angkatan' ? Number(value) : (name === 'ipk' ? parseFloat(value) : value),
+      [name]: name === 'program_studi_id' || name === 'angkatan'
+        ? Number(value)
+        : name === 'ipk' ? parseFloat(value) : value,
     }))
   }
 
@@ -33,10 +37,9 @@ export default function TambahMahasiswa() {
 
     try {
       await simpanMahasiswa(formulir)
-      alert('Data mahasiswa berhasil ditambahkan!')
       navigasi('/mahasiswa')
     } catch (galat) {
-      const { pesan, galatValidasi: daftarGalat } = normalisasiGalat(galat, 'Terjadi kesalahan validasi')
+      const { pesan, galatValidasi: daftarGalat } = normalisasiGalat(galat, 'Validasi gagal')
       setPesanGalat(pesan)
       setGalatValidasi(daftarGalat)
     } finally {
@@ -45,114 +48,142 @@ export default function TambahMahasiswa() {
   }
 
   return (
-    <div style={{ maxWidth: 500, margin: '40px auto', fontFamily: 'sans-serif' }}>
-      <div style={{ marginBottom: 16 }}>
-        <Link to="/mahasiswa" style={{ color: '#2563eb', textDecoration: 'none' }}>
-          &larr; Kembali ke Daftar
-        </Link>
-      </div>
-
-      <h1>Tambah Mahasiswa Baru</h1>
-
-      {pesanGalat && (
-        <div style={{ background: '#fee2e2', border: '1px solid #f87171', color: '#b91c1c', padding: 12, borderRadius: 6, marginBottom: 16 }}>
-          <strong>{pesanGalat}</strong>
-          {galatValidasi.length > 0 && (
-            <ul style={{ margin: '8px 0 0 16px', padding: 0 }}>
-              {galatValidasi.map((item, idx) => (
-                <li key={idx}><strong>{item.field}</strong>: {item.pesan}</li>
-              ))}
-            </ul>
-          )}
+    <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
+      <header className="navbar">
+        <div className="navbar-inner">
+          <div className="brand">
+            <span className="brand-icon">M</span>
+            <span>Sistem Akademik</span>
+            <span className="badge">
+              <span className="badge-dot" />
+              {adaptor.labelPendek}
+            </span>
+          </div>
+          <div className="nav-actions">
+            <PemilihBackend />
+            <Link to="/mahasiswa" className="btn btn-outline">Kembali</Link>
+          </div>
         </div>
-      )}
+      </header>
 
-      <form onSubmit={tanganiKirim}>
-        <div style={{ marginBottom: 12 }}>
-          <label style={{ display: 'block', marginBottom: 4 }}>Program Studi ID</label>
-          <input
-            type="number"
-            name="program_studi_id"
-            value={formulir.program_studi_id}
-            onChange={ubahNilai}
-            style={{ width: '100%', padding: 8, boxSizing: 'border-box' }}
-            required
-          />
+      <main className="container-sm">
+        <div className="card">
+          <div className="card-header">
+            <div>
+              <h1 className="page-title">Tambah Mahasiswa</h1>
+              <p className="page-subtitle">Isi data di bawah</p>
+            </div>
+          </div>
+
+          <div className="card-body">
+            {pesanGalat && (
+              <div className="alert-error">
+                <strong>{pesanGalat}</strong>
+                {galatValidasi.length > 0 && (
+                  <ul>
+                    {galatValidasi.map((item, idx) => (
+                      <li key={idx}><strong>{item.field}</strong>: {item.pesan}</li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            )}
+
+            <form onSubmit={tanganiKirim}>
+              <div className="form-grid">
+                <div className="form-group">
+                  <label className="form-label">Program Studi ID</label>
+                  <input
+                    type="number"
+                    name="program_studi_id"
+                    className="input"
+                    value={formulir.program_studi_id}
+                    onChange={ubahNilai}
+                    required
+                  />
+                </div>
+                <div className="form-group">
+                  <label className="form-label">Angkatan</label>
+                  <input
+                    type="number"
+                    name="angkatan"
+                    className="input"
+                    value={formulir.angkatan}
+                    onChange={ubahNilai}
+                    required
+                  />
+                </div>
+              </div>
+
+              <div className="form-grid">
+                <div className="form-group">
+                  <label className="form-label">NIM</label>
+                  <input
+                    type="text"
+                    name="nim"
+                    className="input"
+                    placeholder="H1A125001"
+                    value={formulir.nim}
+                    onChange={ubahNilai}
+                    required
+                  />
+                </div>
+                <div className="form-group">
+                  <label className="form-label">IPK</label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    max="4"
+                    name="ipk"
+                    className="input"
+                    value={formulir.ipk}
+                    onChange={ubahNilai}
+                    required
+                  />
+                </div>
+              </div>
+
+              <div className="form-group">
+                <label className="form-label">Nama Lengkap</label>
+                <input
+                  type="text"
+                  name="nama"
+                  className="input"
+                  placeholder="Nama mahasiswa"
+                  value={formulir.nama}
+                  onChange={ubahNilai}
+                  required
+                />
+              </div>
+
+              <div className="form-group" style={{ marginBottom: 20 }}>
+                <label className="form-label">Email</label>
+                <input
+                  type="email"
+                  name="email"
+                  className="input"
+                  placeholder="mhs@mail.ac.id"
+                  value={formulir.email}
+                  onChange={ubahNilai}
+                  required
+                />
+              </div>
+
+              <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
+                <Link to="/mahasiswa" className="btn btn-outline">Batal</Link>
+                <button type="submit" disabled={sedangMemuat} className="btn btn-primary">
+                  {sedangMemuat ? 'Menyimpan...' : 'Simpan'}
+                </button>
+              </div>
+            </form>
+          </div>
         </div>
+      </main>
 
-        <div style={{ marginBottom: 12 }}>
-          <label style={{ display: 'block', marginBottom: 4 }}>NIM</label>
-          <input
-            type="text"
-            name="nim"
-            placeholder="Contoh: H1A125001"
-            value={formulir.nim}
-            onChange={ubahNilai}
-            style={{ width: '100%', padding: 8, boxSizing: 'border-box' }}
-            required
-          />
-        </div>
-
-        <div style={{ marginBottom: 12 }}>
-          <label style={{ display: 'block', marginBottom: 4 }}>Nama Lengkap</label>
-          <input
-            type="text"
-            name="nama"
-            value={formulir.nama}
-            onChange={ubahNilai}
-            style={{ width: '100%', padding: 8, boxSizing: 'border-box' }}
-            required
-          />
-        </div>
-
-        <div style={{ marginBottom: 12 }}>
-          <label style={{ display: 'block', marginBottom: 4 }}>Email</label>
-          <input
-            type="email"
-            name="email"
-            value={formulir.email}
-            onChange={ubahNilai}
-            style={{ width: '100%', padding: 8, boxSizing: 'border-box' }}
-            required
-          />
-        </div>
-
-        <div style={{ marginBottom: 12 }}>
-          <label style={{ display: 'block', marginBottom: 4 }}>Angkatan</label>
-          <input
-            type="number"
-            name="angkatan"
-            value={formulir.angkatan}
-            onChange={ubahNilai}
-            style={{ width: '100%', padding: 8, boxSizing: 'border-box' }}
-            required
-          />
-        </div>
-
-        <div style={{ marginBottom: 16 }}>
-          <label style={{ display: 'block', marginBottom: 4 }}>IPK</label>
-          <input
-            type="number"
-            step="0.01"
-            min="0"
-            max="4"
-            name="ipk"
-            value={formulir.ipk}
-            onChange={ubahNilai}
-            style={{ width: '100%', padding: 8, boxSizing: 'border-box' }}
-            required
-          />
-        </div>
-
-        <button
-          type="submit"
-          disabled={sedangMemuat}
-          style={{ padding: '10px 20px', background: '#2563eb', color: 'white', border: 'none', borderRadius: 4, cursor: 'pointer' }}
-        >
-          {sedangMemuat ? 'Menyimpan...' : 'Simpan Mahasiswa'}
-        </button>
-      </form>
+      <footer className="footer">
+        Pemrograman Web II — Teknik Komputer UNSOED
+      </footer>
     </div>
   )
 }
-

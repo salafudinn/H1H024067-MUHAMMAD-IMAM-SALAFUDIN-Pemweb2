@@ -1,6 +1,10 @@
-const PILIHAN_BACKEND = {
+const STORAGE_KEY = 'backend_aktif'
+
+export const PILIHAN_BACKEND = {
   laravel: {
-    nama: 'Laravel',
+    kunci: 'laravel',
+    nama: 'Laravel 13 (PHP)',
+    labelPendek: 'Laravel',
     baseURL: import.meta.env.VITE_API_LARAVEL,
     formatPayloadLogin: (email, kataSandi) => ({
       email,
@@ -22,7 +26,9 @@ const PILIHAN_BACKEND = {
     },
   },
   fiber: {
-    nama: 'Fiber',
+    kunci: 'fiber',
+    nama: 'Fiber v3 (Go)',
+    labelPendek: 'Fiber',
     baseURL: import.meta.env.VITE_API_FIBER,
     formatPayloadLogin: (email, kataSandi) => ({
       email,
@@ -38,15 +44,29 @@ const PILIHAN_BACKEND = {
       return {
         halamanSekarang: meta.halaman ?? 1,
         totalHalaman: meta.total_halaman ?? 1,
-        perHalaman: meta.per_halaman ?? 10,
+        perHalaman: meta.per_page ?? meta.per_halaman ?? 10,
         total: meta.total ?? 0,
       }
     },
   },
 }
 
-export const BACKEND_AKTIF = (import.meta.env.VITE_BACKEND || 'laravel').toLowerCase()
-export const adaptorBackend = PILIHAN_BACKEND[BACKEND_AKTIF] || PILIHAN_BACKEND.laravel
+export function getBackendAktif() {
+  const tersimpan = typeof window !== 'undefined' ? localStorage.getItem(STORAGE_KEY) : null
+  const kunci = (tersimpan || import.meta.env.VITE_BACKEND || 'laravel').toLowerCase()
+  return PILIHAN_BACKEND[kunci] ? kunci : 'laravel'
+}
+
+export function getAdaptorBackend() {
+  return PILIHAN_BACKEND[getBackendAktif()]
+}
+
+export function setBackendAktif(kunci) {
+  const valid = PILIHAN_BACKEND[kunci] ? kunci : 'laravel'
+  localStorage.setItem(STORAGE_KEY, valid)
+  sessionStorage.removeItem('token')
+  return PILIHAN_BACKEND[valid]
+}
 
 /**
  * Menyeragamkan format galat dari Laravel dan Fiber ke satu bentuk konsisten.
@@ -74,4 +94,3 @@ export function normalisasiGalat(galat, pesanBawaan = 'Terjadi kesalahan pada se
 
   return { pesan, galatValidasi }
 }
-

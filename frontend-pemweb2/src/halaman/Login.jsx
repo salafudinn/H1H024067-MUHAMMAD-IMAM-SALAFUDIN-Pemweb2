@@ -1,17 +1,21 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { login } from '../api/layananAuth'
-import { adaptorBackend, normalisasiGalat } from '../api/adaptorBackend'
+import { getAdaptorBackend, normalisasiGalat } from '../api/adaptorBackend'
+import PemilihBackend from '../komponen/PemilihBackend'
 
 export default function Login() {
   const [email, setEmail] = useState('admin@example.com')
   const [kataSandi, setKataSandi] = useState('admin12345')
   const [pesanGalat, setPesanGalat] = useState('')
   const [sedangMemuat, setSedangMemuat] = useState(false)
+  const [, setVersiBackend] = useState(0)
   const navigasi = useNavigate()
 
-  async function tanganiKirim(peristiwa) {
-    peristiwa.preventDefault()
+  const adaptor = getAdaptorBackend()
+
+  async function tanganiKirim(e) {
+    e.preventDefault()
     setPesanGalat('')
     setSedangMemuat(true)
 
@@ -29,40 +33,75 @@ export default function Login() {
   }
 
   return (
-    <div style={{ maxWidth: 360, margin: '80px auto', fontFamily: 'sans-serif' }}>
-      <h1>Masuk</h1>
-      {pesanGalat && (
-        <p style={{ color: 'crimson', background: '#fee2e2', padding: '8px 12px', borderRadius: 4, fontSize: 14 }}>
-          {pesanGalat}
-        </p>
-      )}
-      <form onSubmit={tanganiKirim}>
-        <div style={{ marginBottom: 12 }}>
-          <label htmlFor="email" style={{ display: 'block', marginBottom: 4 }}>Email</label>
-          <input
-            id="email"
-            type="email"
-            style={{ width: '100%', padding: 8, boxSizing: 'border-box' }}
-            value={email}
-            onChange={(peristiwa) => setEmail(peristiwa.target.value)}
-            required
+    <div className="auth-wrapper">
+      <header className="navbar">
+        <div className="navbar-inner">
+          <div className="brand">
+            <span className="brand-icon">M</span>
+            <span>Sistem Akademik</span>
+            <span className="badge">
+              <span className="badge-dot" />
+              {adaptor.labelPendek}
+            </span>
+          </div>
+          <PemilihBackend
+            onChange={() => {
+              setPesanGalat('')
+              setVersiBackend((v) => v + 1)
+            }}
           />
         </div>
-        <div style={{ marginBottom: 16 }}>
-          <label htmlFor="kata-sandi" style={{ display: 'block', marginBottom: 4 }}>Kata Sandi</label>
-          <input
-            id="kata-sandi"
-            type="password"
-            style={{ width: '100%', padding: 8, boxSizing: 'border-box' }}
-            value={kataSandi}
-            onChange={(peristiwa) => setKataSandi(peristiwa.target.value)}
-            required
-          />
+      </header>
+
+      <div className="auth-center">
+        <div className="auth-card">
+          <div className="auth-heading">
+            <h1>Masuk</h1>
+            <p className="target-info">
+              Backend: <strong>{adaptor.nama}</strong>
+            </p>
+          </div>
+
+          {pesanGalat && <div className="alert-error">{pesanGalat}</div>}
+
+          <form onSubmit={tanganiKirim} autoComplete="off">
+            <div className="form-group">
+              <label htmlFor="email" className="form-label">Email</label>
+              <input
+                id="email"
+                type="email"
+                className="input"
+                placeholder="nama@email.com"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                required
+              />
+            </div>
+
+            <div className="form-group" style={{ marginBottom: 20 }}>
+              <label htmlFor="kata-sandi" className="form-label">Kata Sandi</label>
+              <input
+                id="kata-sandi"
+                type="text"
+                className="input input-sandi"
+                placeholder="••••••••"
+                autoComplete="off"
+                value={kataSandi}
+                onChange={(e) => setKataSandi(e.target.value)}
+                required
+              />
+            </div>
+
+            <button type="submit" disabled={sedangMemuat} className="btn btn-primary btn-full">
+              {sedangMemuat ? 'Memproses...' : 'Masuk'}
+            </button>
+          </form>
         </div>
-        <button type="submit" disabled={sedangMemuat} style={{ padding: '8px 16px', cursor: 'pointer', background: '#2563eb', color: 'white', border: 'none', borderRadius: 4 }}>
-          {sedangMemuat ? 'Memproses...' : 'Masuk'}
-        </button>
-      </form>
+      </div>
+
+      <footer className="footer">
+        Pemrograman Web II — Teknik Komputer UNSOED
+      </footer>
     </div>
   )
 }

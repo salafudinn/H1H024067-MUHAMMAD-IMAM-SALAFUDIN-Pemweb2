@@ -2,7 +2,8 @@ import { useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { ambilDaftarMahasiswa, hapusMahasiswa } from '../api/layananMahasiswa'
 import { logout } from '../api/layananAuth'
-import { adaptorBackend, normalisasiGalat } from '../api/adaptorBackend'
+import { getAdaptorBackend, normalisasiGalat } from '../api/adaptorBackend'
+import PemilihBackend from '../komponen/PemilihBackend'
 
 export default function DaftarMahasiswa() {
   const [daftar, setDaftar] = useState([])
@@ -12,6 +13,7 @@ export default function DaftarMahasiswa() {
   const [sedangMemuat, setSedangMemuat] = useState(false)
   const [pesanGalat, setPesanGalat] = useState('')
   const navigasi = useNavigate()
+  const adaptor = getAdaptorBackend()
 
   const muatData = useCallback(async (signalBatal) => {
     setSedangMemuat(true)
@@ -28,7 +30,7 @@ export default function DaftarMahasiswa() {
       }
     } catch (galat) {
       if (!signalBatal?.dibatalkan) {
-        const { pesan } = normalisasiGalat(galat, 'Gagal memuat data mahasiswa')
+        const { pesan } = normalisasiGalat(galat, 'Gagal memuat data')
         setPesanGalat(pesan)
       }
     } finally {
@@ -51,117 +53,160 @@ export default function DaftarMahasiswa() {
   }, [muatData])
 
   async function tanganiHapus(id, nama) {
-    const yakin = window.confirm(`Apakah Anda yakin ingin menghapus mahasiswa ${nama}?`)
-    if (!yakin) return
+    if (!window.confirm(`Hapus ${nama}?`)) return
 
     try {
       await hapusMahasiswa(id)
-      alert('Data mahasiswa berhasil dihapus')
       muatData()
     } catch (galat) {
-      const { pesan } = normalisasiGalat(galat, 'Akses ditolak')
-      alert('Gagal menghapus data: ' + pesan)
+      const { pesan } = normalisasiGalat(galat, 'Gagal menghapus')
+      alert(pesan)
     }
   }
 
   async function tanganiLogout() {
-    try {
-      await logout()
-    } catch {
-      // Abaikan galat logout
-    } finally {
-      sessionStorage.removeItem('token')
-      navigasi('/login')
-    }
+    try { await logout() } catch { /* ok */ }
+    sessionStorage.removeItem('token')
+    navigasi('/login')
   }
 
   const halamanSekarang = meta?.halamanSekarang || 1
   const totalHalaman = meta?.totalHalaman || 1
+  const totalData = meta?.total || daftar.length
 
   return (
-    <div style={{ maxWidth: 900, margin: '40px auto', fontFamily: 'sans-serif' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <div>
-          <h1 style={{ marginBottom: 4 }}>Daftar Mahasiswa</h1>
-          <small style={{ color: '#6b7280' }}>Backend aktif: {adaptorBackend.nama}</small>
+    <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
+      <header className="navbar">
+        <div className="navbar-inner">
+          <div className="brand">
+            <span className="brand-icon">M</span>
+            <span>Sistem Akademik</span>
+            <span className="badge">
+              <span className="badge-dot" />
+              {adaptor.labelPendek}
+            </span>
+          </div>
+          <div className="nav-actions">
+            <PemilihBackend />
+            <Link to="/mahasiswa/tambah" className="btn btn-primary">Tambah</Link>
+            <button onClick={tanganiLogout} className="btn btn-outline">Keluar</button>
+          </div>
         </div>
-        <div>
-          <Link to="/mahasiswa/tambah" style={{ marginRight: 12, padding: '8px 12px', background: '#2563eb', color: 'white', textDecoration: 'none', borderRadius: 4 }}>
-            + Tambah Mahasiswa
-          </Link>
-          <button onClick={tanganiLogout} style={{ padding: '8px 12px', background: '#ef4444', color: 'white', border: 'none', borderRadius: 4, cursor: 'pointer' }}>
-            Keluar
-          </button>
+      </header>
+
+      <main className="container">
+        <div className="stats-row">
+          <div className="stat-card">
+            <div className="stat-label">Total</div>
+            <div className="stat-value accent">{totalData}</div>
+          </div>
+          <div className="stat-card">
+            <div className="stat-label">Backend</div>
+            <div className="stat-value" style={{ fontSize: 15 }}>{adaptor.nama}</div>
+          </div>
+          <div className="stat-card">
+            <div className="stat-label">Halaman</div>
+            <div className="stat-value">{halamanSekarang}/{totalHalaman}</div>
+          </div>
         </div>
-      </div>
 
-      <input
-        type="search"
-        placeholder="Cari nama atau NIM"
-        value={cari}
-        onChange={(peristiwa) => {
-          setHalaman(1)
-          setCari(peristiwa.target.value)
-        }}
-        style={{ width: '100%', padding: 8, marginTop: 12, boxSizing: 'border-box' }}
-      />
+        <div className="card">
+          <div className="card-header">
+            <div>
+              <h1 className="page-title">Daftar Mahasiswa</h1>
+              <p className="page-subtitle">via {adaptor.labelPendek}</p>
+            </div>
+            <input
+              type="search"
+              className="input search-input"
+              placeholder="Cari nama atau NIM..."
+              value={cari}
+              onChange={(e) => {
+                setHalaman(1)
+                setCari(e.target.value)
+              }}
+            />
+          </div>
 
-      {sedangMemuat && <p>Memuat data...</p>}
-      {pesanGalat && <p style={{ color: 'crimson' }}>{pesanGalat}</p>}
-      {!sedangMemuat && daftar.length === 0 && <p>Data tidak ditemukan</p>}
+          {pesanGalat && (
+            <div style={{ padding: '12px 20px 0' }}>
+              <div className="alert-error" style={{ marginBottom: 0 }}>{pesanGalat}</div>
+            </div>
+          )}
 
-      <table border="1" cellPadding="8" style={{ width: '100%', marginTop: 16, borderCollapse: 'collapse' }}>
-        <thead>
-          <tr style={{ background: '#f3f4f6' }}>
-            <th>NIM</th>
-            <th>Nama</th>
-            <th>Angkatan</th>
-            <th>IPK</th>
-            <th>Aksi</th>
-          </tr>
-        </thead>
-        <tbody>
-          {daftar.map((mhs) => (
-            <tr key={mhs.id}>
-              <td>{mhs.nim}</td>
-              <td>{mhs.nama}</td>
-              <td>{mhs.angkatan}</td>
-              <td>{mhs.ipk}</td>
-              <td style={{ textAlign: 'center' }}>
+          {sedangMemuat ? (
+            <div className="state-box">
+              <span className="spinner" />
+              <div style={{ marginTop: 10 }}>Memuat...</div>
+            </div>
+          ) : daftar.length === 0 ? (
+            <div className="state-box">Tidak ada data.</div>
+          ) : (
+            <div className="table-wrap">
+              <table className="table">
+                <thead>
+                  <tr>
+                    <th>NIM</th>
+                    <th>Nama</th>
+                    <th>Angkatan</th>
+                    <th>IPK</th>
+                    <th style={{ textAlign: 'right' }}>Aksi</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {daftar.map((mhs) => (
+                    <tr key={mhs.id}>
+                      <td><span className="nim-code">{mhs.nim}</span></td>
+                      <td>{mhs.nama}</td>
+                      <td><span className="angkatan-tag">{mhs.angkatan}</span></td>
+                      <td><span className="badge-ipk">{Number(mhs.ipk).toFixed(2)}</span></td>
+                      <td style={{ textAlign: 'right' }}>
+                        <button
+                          onClick={() => tanganiHapus(mhs.id, mhs.nama)}
+                          className="btn btn-danger-soft"
+                        >
+                          Hapus
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+
+          {meta && (
+            <div className="pagination">
+              <span>
+                Hal. <strong>{halamanSekarang}</strong>/<strong>{totalHalaman}</strong>
+                {' '}&middot; {totalData} data
+              </span>
+              <div className="pagination-controls">
                 <button
-                  onClick={() => tanganiHapus(mhs.id, mhs.nama)}
-                  style={{ background: '#dc2626', color: 'white', border: 'none', padding: '4px 8px', borderRadius: 4, cursor: 'pointer' }}
+                  onClick={() => setHalaman(halamanSekarang - 1)}
+                  disabled={halamanSekarang <= 1}
+                  className="btn btn-outline"
+                  style={{ padding: '4px 10px', fontSize: 12 }}
                 >
-                  Hapus
+                  Prev
                 </button>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-
-      {meta && (
-        <div style={{ marginTop: 16, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-          <button
-            onClick={() => setHalaman(halamanSekarang - 1)}
-            disabled={halamanSekarang <= 1}
-            style={{ padding: '6px 12px', cursor: halamanSekarang <= 1 ? 'not-allowed' : 'pointer' }}
-          >
-            Sebelumnya
-          </button>
-          <span style={{ margin: '0 16px' }}>
-            Halaman {halamanSekarang} dari {totalHalaman}
-          </span>
-          <button
-            onClick={() => setHalaman(halamanSekarang + 1)}
-            disabled={halamanSekarang >= totalHalaman}
-            style={{ padding: '6px 12px', cursor: halamanSekarang >= totalHalaman ? 'not-allowed' : 'pointer' }}
-          >
-            Berikutnya
-          </button>
+                <button
+                  onClick={() => setHalaman(halamanSekarang + 1)}
+                  disabled={halamanSekarang >= totalHalaman}
+                  className="btn btn-outline"
+                  style={{ padding: '4px 10px', fontSize: 12 }}
+                >
+                  Next
+                </button>
+              </div>
+            </div>
+          )}
         </div>
-      )}
+      </main>
+
+      <footer className="footer">
+        Pemrograman Web II — Teknik Komputer UNSOED
+      </footer>
     </div>
   )
 }
-

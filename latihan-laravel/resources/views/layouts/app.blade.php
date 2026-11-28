@@ -12,6 +12,9 @@ href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css
 <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
 <div class="container">
 <a class="navbar-brand" href="/">Pemweb II</a>
+<div class="d-flex gap-2">
+<a href="{{ url('/') }}" class="btn btn-outline-light btn-sm">&larr; Kembali ke Home</a>
+</div>
 </div>
 </nav>
 <main class="container py-4">
