@@ -2,6 +2,8 @@ package config
 
 import (
 	"log"
+
+	"golang.org/x/crypto/bcrypt"
 	"latihan-fiber/internal/model"
 )
 
@@ -56,6 +58,21 @@ func DataAwal() {
 			DB.Where(model.Mahasiswa{Nim: m.Nim}).FirstOrCreate(&m)
 		}
 		log.Println("Data awal mahasiswa dibuat")
+	}
+
+	var jumlahAdmin int64
+	DB.Model(&model.Pengguna{}).Where("email = ?", "admin@example.com").Count(&jumlahAdmin)
+	if jumlahAdmin == 0 {
+		hash, err := bcrypt.GenerateFromPassword([]byte("admin12345"), bcrypt.DefaultCost)
+		if err == nil {
+			DB.Create(&model.Pengguna{
+				Nama:      "Admin",
+				Email:     "admin@example.com",
+				KataSandi: string(hash),
+				Peran:     "admin",
+			})
+			log.Println("Akun admin awal dibuat (admin@example.com)")
+		}
 	}
 }
 
