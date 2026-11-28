@@ -43,4 +43,3 @@ func TestDetailMahasiswaIdBukanAngka(t *testing.T) {
 		t.Errorf("status yang diharapkan 400, diperoleh %d", respons.StatusCode)
 	}
 }
-
